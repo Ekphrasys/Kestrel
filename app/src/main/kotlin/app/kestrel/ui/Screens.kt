@@ -376,12 +376,12 @@ private fun SettingsScreen(ui: UiState, actions: UiActions) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SwitchRow(
-                label = "Bloquer les reels « Suggestions de reels » (F6b)",
+                label = "Bloquer les reels « Suggestions de reels »",
                 checked = settings.f6bEnabled,
                 onChange = { actions.request(Change.SetF6b(it)) },
             )
             Text("La couper passe par le délai.", style = MaterialTheme.typography.bodySmall)
-            SwitchRow(label = "Message à chaque blocage (F7)", checked = settings.toastEnabled, onChange = actions::setToast)
+            SwitchRow(label = "Message à chaque blocage", checked = settings.toastEnabled, onChange = actions::setToast)
         }
     }
 
@@ -412,7 +412,7 @@ private fun SlotsCard(ui: UiState, actions: UiActions) {
     var editing by remember { mutableStateOf<SlotEdit?>(null) }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Plages libres (F10)", style = MaterialTheme.typography.titleMedium)
+            Text("Plages libres", style = MaterialTheme.typography.titleMedium)
             Text(
                 "Aucune règle ne s'applique pendant ces créneaux. Ajouter ou allonger passe par le délai ; " +
                     "supprimer ou raccourcir est immédiat." +

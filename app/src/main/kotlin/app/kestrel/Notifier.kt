@@ -54,7 +54,7 @@ object Notifier {
     fun instagramUpdated(context: Context, from: String, to: String) = post(
         context, ID_UPDATE, CH_UPDATE,
         "Instagram mis à jour",
-        "Version $from → $to : vérifie que les blocages fonctionnent toujours (scénarios T1 à T9).",
+        "Version $from → $to : vérifie que les blocages fonctionnent toujours.",
     )
 
     fun canPost(context: Context): Boolean =
