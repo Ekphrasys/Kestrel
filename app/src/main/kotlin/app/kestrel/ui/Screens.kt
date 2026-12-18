@@ -219,9 +219,13 @@ private fun HomeScreen(ui: UiState, actions: UiActions) {
             if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodyMedium)
             control.pending?.let {
                 Text(
-                    "Délai en cours : ${it.change.label}, ${formatDuration(it.countdown.remainingMs)} restantes.",
+                    "Délai en cours : ${it.change.label}",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    formatClock(it.countdown.remainingMs),
+                    style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Monospace),
                 )
             }
         }
@@ -575,12 +579,6 @@ private fun formatClock(ms: Long): String {
     val m = (s % 3600) / 60
     val sec = s % 60
     return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%02d:%02d".format(m, sec)
-}
-
-/** « 23 h 59 min » ou « 12 min ». */
-private fun formatDuration(ms: Long): String {
-    val min = (ms + 59_999) / 60_000
-    return if (min >= 60) "${min / 60} h ${min % 60} min" else "$min min"
 }
 
 /** « 20:00 » ou « 20h » → minutes depuis minuit (24:00 accepté). */
