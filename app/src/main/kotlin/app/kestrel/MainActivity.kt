@@ -126,7 +126,7 @@ private fun MainScreen(
         ) {
             Text("Kestrel", style = MaterialTheme.typography.displaySmall)
             Text(
-                "Étape 2 : onglet Reels, Explorer et reels suggérés bloqués.",
+                "Étape 3 : onglet Reels, Explorer et reels suggérés bloqués ; un seul reel par ouverture.",
                 style = MaterialTheme.typography.bodyMedium,
             )
 

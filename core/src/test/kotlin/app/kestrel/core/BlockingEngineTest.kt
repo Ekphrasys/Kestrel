@@ -132,6 +132,105 @@ class BlockingEngineTest {
         assertEquals(Action.Back, e.on("carrousel_reel_ouvert", 10_900, window = "ModalActivity")?.action)
     }
 
+    // --- F3 à F5 : un seul reel par entrée -----------------------------------------------------
+
+    private val pager = Fixtures.node("clips_viewer_view_pager")
+
+    @Test
+    fun `F3 - le reel ouvert se lit, interactions comprises`() {
+        val e = engine()
+        assertNull(e.on("fil_reel_ouvert", 10_000))
+        e.onScrolled(pager, index = 0, deltaY = 0, now = 10_100) // ouverture
+        e.onScrolled(pager, index = 0, deltaY = 13, now = 12_000) // frémissement
+        // Mettre en pause, liker, ouvrir les commentaires : le reel reste le même.
+        for (t in 13_000L..20_000L step 1_000) assertNull(e.on("fil_reel_ouvert", t))
+    }
+
+    @Test
+    fun `F3 - swiper vers le reel suivant ramène à l'écran d'origine`() {
+        val e = engine()
+        e.on("fil_reel_ouvert", 10_000)
+        e.onScrolled(pager, index = 0, deltaY = 0, now = 10_100)
+        e.onScrolled(pager, index = 0, deltaY = 1_101, now = 12_000)
+        val d = e.on("fil_reel_ouvert", 12_050)
+        assertEquals(Rule.F3, d?.rule)
+        assertEquals(Action.Back, d?.action)
+        assertEquals(true, d?.counted)
+    }
+
+    @Test
+    fun `F3 - changement de position dans le lecteur, même sans déplacement connu`() {
+        val e = engine()
+        e.on("profil_reel_ouvert", 10_000)
+        e.onScrolled(pager, index = 2, deltaY = null, now = 10_100)
+        e.onScrolled(pager, index = 3, deltaY = null, now = 12_000)
+        assertEquals(Rule.F3, e.on("profil_reel_ouvert", 12_050)?.rule)
+    }
+
+    @Test
+    fun `F3 - changement d'auteur, même sans événement de défilement`() {
+        val e = engine()
+        assertNull(e.evaluate(Fixtures.screenWithAuthor("fil_reel_ouvert", "alice"), 10_000))
+        val d = e.evaluate(Fixtures.screenWithAuthor("fil_reel_ouvert", "bob"), 11_000)
+        assertEquals(Rule.F3, d?.rule)
+    }
+
+    @Test
+    fun `F4 - un reel de MP se lit, le swipe ramène à la conversation`() {
+        val e = engine()
+        e.on("mp_conversation", 9_000, window = "ModalActivity")
+        assertNull(e.on("mp_reel_ouvert", 10_000, window = "TransparentModalActivity"))
+        e.onScrolled(pager, index = 0, deltaY = 0, now = 10_100)
+        e.onScrolled(pager, index = 1, deltaY = 980, now = 15_000)
+        assertEquals(Action.Back, e.on("mp_reel_ouvert", 15_050, window = "TransparentModalActivity")?.action)
+    }
+
+    @Test
+    fun `F4 - deux reels du même MP se lisent l'un après l'autre en repassant par la conversation`() {
+        val e = engine()
+        assertNull(e.evaluate(Fixtures.screenWithAuthor("mp_reel_ouvert", "alice"), 10_000))
+        assertNull(e.on("mp_conversation", 20_000, window = "ModalActivity"))
+        assertNull(e.evaluate(Fixtures.screenWithAuthor("mp_reel_ouvert", "bob"), 21_000))
+    }
+
+    @Test
+    fun `F4 - un 2e reel ouvert juste après un blocage est une nouvelle entrée`() {
+        val e = engine()
+        e.evaluate(Fixtures.screenWithAuthor("mp_reel_ouvert", "alice"), 10_000)
+        e.onScrolled(pager, index = 1, deltaY = 1_200, now = 11_000)
+        assertEquals(Rule.F3, e.evaluate(Fixtures.screenWithAuthor("mp_reel_ouvert", "bob"), 11_050)?.rule)
+        // Pendant le délai de garde : retour à la conversation puis tap sur un autre reel.
+        assertNull(e.on("mp_conversation", 11_300, window = "ModalActivity"))
+        assertNull(e.evaluate(Fixtures.screenWithAuthor("mp_reel_ouvert", "carol"), 11_500))
+        assertNull(e.evaluate(Fixtures.screenWithAuthor("mp_reel_ouvert", "carol"), 13_000))
+    }
+
+    @Test
+    fun `F5 - le profil de l'auteur s'ouvre, et revenir au reel reste autorisé`() {
+        val e = engine()
+        assertNull(e.evaluate(Fixtures.screenWithAuthor("fil_reel_ouvert", "alice"), 10_000))
+        assertNull(e.on("fil_haut", 11_000)) // profil de l'auteur : hors du lecteur
+        assertNull(e.evaluate(Fixtures.screenWithAuthor("fil_reel_ouvert", "alice"), 12_000))
+    }
+
+    @Test
+    fun `F3 - si Retour ne ferme pas le lecteur, le moteur insiste sans recompter`() {
+        val e = engine()
+        e.on("fil_reel_ouvert", 10_000)
+        e.onScrolled(pager, index = 1, deltaY = 1_500, now = 10_500)
+        assertEquals(true, e.on("fil_reel_ouvert", 10_550)?.counted)
+        val again = e.on("fil_reel_ouvert", 10_550 + BlockingEngine.COOLDOWN_MS)
+        assertEquals(Rule.F3, again?.rule)
+        assertEquals(false, again?.counted)
+    }
+
+    @Test
+    fun `F1 garde la priorité dans l'onglet Reels`() {
+        val e = engine()
+        e.onScrolled(pager, index = 1, deltaY = 1_500, now = 9_000)
+        assertEquals(Rule.F1, e.on("onglet_reels", 10_000)?.rule)
+    }
+
     // --- Délai de garde ---------------------------------------------------------------------
 
     @Test

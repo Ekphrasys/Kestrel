@@ -1,9 +1,12 @@
 package app.kestrel.core
 
+import kotlin.math.abs
+
 /** Règles de blocage (numérotation du cahier des charges). */
 enum class Rule(val code: String, val toast: String?) {
     F1("F1", "Reels bloqués"),
     F2("F2", "Explorer bloqué"),
+    F3("F3", "Un seul reel à la fois"),
     F6B("F6b", "Reel bloqué"),
 }
 
@@ -15,12 +18,15 @@ sealed interface Action {
     data object Back : Action
 }
 
-/** Décision du moteur : chaque décision compte dans le compteur du jour (F9) et déclenche le toast (F7). */
-data class Decision(val rule: Rule, val action: Action, val reason: String)
+/**
+ * Décision du moteur. [counted] : le blocage compte dans le compteur du jour (F9) et déclenche
+ * le toast (F7) ; faux quand le moteur insiste sur un blocage déjà compté.
+ */
+data class Decision(val rule: Rule, val action: Action, val reason: String, val counted: Boolean = true)
 
 /**
  * Logique de blocage, indépendante d'Android : le service lui transmet les événements
- * (clics, sélections, changements de fenêtre) et lui demande une décision à chaque
+ * (clics, défilements, changements de fenêtre) et lui demande une décision à chaque
  * changement d'écran. Toutes les durées sont en millisecondes, sur une horloge monotone.
  */
 class BlockingEngine(private val config: SelectorConfig) {
@@ -31,6 +37,7 @@ class BlockingEngine(private val config: SelectorConfig) {
     private val exploreGridItem = config.group("explore_grid_item")
     private val searchFieldEditing = config.group("search_field_editing")
     private val clipsViewer = config.group("clips_viewer")
+    private val clipsAuthor = config.group("clips_author")
     private val suggestedCarousel = config.group("suggested_carousel")
     private val suggestedThumbnail = config.group("suggested_thumbnail")
 
@@ -42,9 +49,18 @@ class BlockingEngine(private val config: SelectorConfig) {
     private var suggestedThumbnailTappedAt = NEVER
     private var suggestedCarouselSeenAt = NEVER
 
-    /** Lecteur plein écran affiché lors de la dernière évaluation, et son verdict F6b. */
-    private var viewerOpen = false
-    private var viewerIsSuggested = false
+    /**
+     * Une « entrée » dans le lecteur plein écran (F3) : de son ouverture à sa fermeture. Un seul
+     * reel y est autorisé ; [violation] dit pourquoi ce n'est plus le cas.
+     */
+    private class ViewerEntry(val suggested: Boolean) {
+        var author: String? = null
+        var baselineIndex: Int? = null
+        var violation: String? = null
+        var blockAttempts = 0
+    }
+
+    private var entry: ViewerEntry? = null
 
     // --- Événements -------------------------------------------------------------------------
 
@@ -58,33 +74,61 @@ class BlockingEngine(private val config: SelectorConfig) {
         if (nodes.any { matches(it, suggestedThumbnail) }) suggestedThumbnailTappedAt = now
     }
 
+    /**
+     * Défilement d'une vue. Pour le lecteur de reels : [index] = position du reel affiché
+     * (négatif si inconnue), [deltaY] = déplacement vertical en pixels (null si inconnu).
+     */
+    fun onScrolled(node: ScreenNode?, index: Int, deltaY: Int?, now: Long) {
+        if (node == null || !matches(node, clipsViewer)) return
+        val e = entry ?: ViewerEntry(suggested = isSuggestedOpening(now)).also { entry = it }
+        if (e.violation != null) return
+        when {
+            deltaY != null && abs(deltaY) >= SWIPE_MIN_PX -> e.violation = "défilement du lecteur ($deltaY px)"
+            index < 0 -> Unit
+            e.baselineIndex == null -> e.baselineIndex = index
+            index != e.baselineIndex -> e.violation = "reel suivant (position ${e.baselineIndex} → $index)"
+        }
+    }
+
     // --- Décision ---------------------------------------------------------------------------
 
     fun evaluate(screen: Screen, now: Long): Decision? {
+        // Le suivi des entrées dans le lecteur continue pendant le délai de garde : un 2e reel
+        // ouvert juste après un blocage doit compter comme une nouvelle entrée.
+        observeViewer(screen, now)
+        if (now < cooldownUntil) return null
         val decision = decide(screen, now) ?: return null
         cooldownUntil = now + COOLDOWN_MS
         return decision
     }
 
-    private fun decide(screen: Screen, now: Long): Decision? {
-        if (now < cooldownUntil) return null
+    private fun observeViewer(screen: Screen, now: Long) {
+        if (!screen.has(clipsViewer)) {
+            entry = null
+            return
+        }
+        val e = entry ?: ViewerEntry(suggested = isSuggestedOpening(now)).also { entry = it }
+        if (e.suggested || e.violation != null) return
+        val author = screen.findFirst(clipsAuthor).firstOrNull()?.label?.trim() ?: return
+        when (e.author) {
+            null -> e.author = author
+            author -> Unit
+            else -> e.violation = "changement de reel (auteur)"
+        }
+    }
 
+    private fun decide(screen: Screen, now: Long): Decision? {
         // F1 : onglet Reels sélectionné dans la barre du bas.
         if (screen.has(tabReelsSelected)) {
             return Decision(Rule.F1, Action.Click("tab_home"), "onglet Reels sélectionné")
         }
 
-        // Lecteur plein écran : F6b décide une fois, à l'ouverture.
-        val viewerNow = screen.has(clipsViewer)
-        if (viewerNow && !viewerOpen) {
-            viewerIsSuggested = isSuggestedOpening(now)
-        }
-        viewerOpen = viewerNow
-        if (viewerNow) {
-            return if (viewerIsSuggested) {
-                Decision(Rule.F6B, Action.Back, "lecteur ouvert depuis « Suggestions de reels »")
-            } else {
-                null
+        // Lecteur plein écran : F6b (reel suggéré) dès l'ouverture, F3 dès le 2e reel.
+        entry?.let { e ->
+            return when {
+                e.suggested -> block(e, Rule.F6B, "lecteur ouvert depuis « Suggestions de reels »", screen)
+                e.violation != null -> block(e, Rule.F3, e.violation!!, screen)
+                else -> null
             }
         }
 
@@ -116,6 +160,20 @@ class BlockingEngine(private val config: SelectorConfig) {
     }
 
     /**
+     * Ferme le lecteur : « Retour » vers l'écran d'origine. Si le lecteur est encore là au
+     * tour suivant (après le délai de garde), le moteur insiste, en passant par l'onglet
+     * Accueil s'il est visible ; ces relances ne sont pas recomptées.
+     */
+    private fun block(e: ViewerEntry, rule: Rule, reason: String, screen: Screen): Decision {
+        val first = e.blockAttempts == 0
+        e.blockAttempts++
+        if (!first && screen.has(tabHome)) {
+            return Decision(rule, Action.Click("tab_home"), "$reason (relance)", counted = false)
+        }
+        return Decision(rule, Action.Back, if (first) reason else "$reason (relance)", counted = first)
+    }
+
+    /**
      * Le lecteur vient de s'ouvrir : vient-il du carrousel « Suggestions de reels » ?
      * Signal principal : tap sur une vignette du carrousel juste avant. Signal de secours :
      * le carrousel était à l'écran et le lecteur s'ouvre dans la fenêtre propre aux suggestions
@@ -139,5 +197,11 @@ class BlockingEngine(private val config: SelectorConfig) {
 
         /** Au-delà, une grille Explorer qui réapparaît après l'ouverture de la recherche est un retour. */
         const val SEARCH_RETURN_MS = 1_500L
+
+        /**
+         * Déplacement vertical du lecteur à partir duquel on considère un swipe vers un autre
+         * reel (un vrai swipe : 800 à 1600 px relevés ; un frémissement : une dizaine).
+         */
+        const val SWIPE_MIN_PX = 300
     }
 }

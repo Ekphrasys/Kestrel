@@ -50,6 +50,19 @@ Signaux écartés après essai : le tap sur la loupe (Instagram le signale parfo
 l'affichage de la grille) et l'écran de recherche lui-même (statique, il ne produit presque
 aucun événement et n'est donc presque jamais évalué).
 
+## F3 à F5 : un reel par entrée (18/12/2026)
+
+Une entrée va de l'ouverture du lecteur (`clips_viewer_view_pager` visible) à sa fermeture.
+Trois signaux de changement de reel, n'importe lequel suffit :
+
+- auteur (`clips_author_username`) différent de celui relevé à l'ouverture ;
+- événement de défilement du lecteur avec un déplacement vertical ≥ 300 px ;
+- position (index) du lecteur différente de la première relevée.
+
+Sur le téléphone, c'est le plus souvent le changement d'auteur qui déclenche en premier :
+Instagram met l'écran à jour avant d'envoyer l'événement de défilement. Action : « Retour »,
+relancé toutes les 0,7 s tant que le lecteur reste affiché. Validé avec T3 à T7.
+
 ## Décision F6 (18/12/2026) : règle abandonnée
 
 Le fil d'accueil s'ouvre en mode « Pour vous », qui mêle sans fin des publications

@@ -34,6 +34,9 @@
     "clips_viewer": [
       { "id": "clips_viewer_view_pager" }
     ],
+    "clips_author": [
+      { "id": "clips_author_username" }
+    ],
     "suggested_carousel": [
       { "id": "clips_header_title" },
       { "text": ["Suggestions de reels", "Suggested reels"] }

@@ -2,6 +2,7 @@ package app.kestrel.service
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -67,7 +68,10 @@ class KestrelAccessibilityService : AccessibilityService() {
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> evaluate(now)
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
                 val node = event.source?.let(NodeSnapshot::shallow)
-                Log.v(TAG, "défilement ${node.describe()} index=${event.fromIndex}/${event.itemCount}")
+                val deltaY = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) event.scrollDeltaY else null
+                engine.onScrolled(node, event.fromIndex, deltaY, now)
+                Log.v(TAG, "défilement ${node.describe()} index=${event.fromIndex}/${event.itemCount} dy=$deltaY")
+                evaluate(now)
             }
             AccessibilityEvent.TYPE_VIEW_CLICKED -> {
                 val nodes = event.source?.let { NodeSnapshot.withParents(it, PARENT_LEVELS) }.orEmpty()
@@ -94,7 +98,7 @@ class KestrelAccessibilityService : AccessibilityService() {
             "BLOCAGE ${decision.rule.code} : ${decision.reason} → ${decision.action.describe()} " +
                 "${if (done) "ok" else "ÉCHEC"} (${elapsed} ms, ${screen.queries} requêtes)",
         )
-        if (done) {
+        if (done && decision.counted) {
             stats.increment()
             if (stats.toastEnabled) decision.rule.toast?.let { toast("Kestrel : $it") }
         }
