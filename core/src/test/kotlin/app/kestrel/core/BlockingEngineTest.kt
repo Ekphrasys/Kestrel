@@ -27,6 +27,7 @@ class BlockingEngineTest {
             "fil_carrousel_suggeres" to "InstagramMainActivity",
             "menu_titre_fil" to "InstagramMainActivity",
             "fil_suivis_haut" to "InstagramMainActivity",
+            "fil_carrousel_suggeres_en" to "InstagramMainActivity",
         )
         for ((screen, window) in allowed) {
             assertNull(engine().on(screen, 10_000, window), "blocage inattendu sur $screen")
@@ -106,6 +107,29 @@ class BlockingEngineTest {
         val e = engine()
         e.on("fil_carrousel_suggeres", 10_000)
         assertEquals(Rule.F6B, e.on("carrousel_reel_ouvert", 11_000, window = "ModalActivity")?.rule)
+    }
+
+    @Test
+    fun `F6b - signal de secours après une longue pause devant le carrousel (T9 en anglais)`() {
+        val e = engine()
+        e.on("fil_carrousel_suggeres", 10_000)
+        // Aucun événement pendant 30 s, puis tap non identifié par Android.
+        assertEquals(Rule.F6B, e.on("carrousel_reel_ouvert", 40_000, window = "ModalActivity")?.rule)
+    }
+
+    @Test
+    fun `F6b - carrousel Suggested reels d'Instagram en anglais (F8)`() {
+        val e = engine()
+        assertNull(e.on("fil_carrousel_suggeres_en", 10_000))
+        assertEquals(Rule.F6B, e.on("carrousel_reel_ouvert", 25_000, window = "ModalActivity")?.rule)
+    }
+
+    @Test
+    fun `F6b - le carrousel quitté pour un autre écran à onglets ne compte plus`() {
+        val e = engine()
+        e.on("fil_carrousel_suggeres", 10_000)
+        e.on("fil_haut", 11_000)
+        assertNull(e.on("carrousel_reel_ouvert", 12_000, window = "ModalActivity"))
     }
 
     @Test

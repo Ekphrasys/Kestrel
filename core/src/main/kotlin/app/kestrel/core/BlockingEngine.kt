@@ -44,13 +44,22 @@ class BlockingEngine(private val config: SelectorConfig) {
     /** F6b activée (réglage ; la couper passe par le délai A1). Coupée, un reel suggéré suit F3. */
     var f6bEnabled = true
 
+    /** Journal de diagnostic (logcat côté app) ; inutilisé en test. */
+    var trace: (String) -> Unit = {}
+
     private var windowClass: String? = null
     private var cooldownUntil = Long.MIN_VALUE
 
     /** Moment où Kestrel a ouvert la recherche de comptes depuis la grille Explorer (F2). */
     private var searchOpenedAt = NEVER
     private var suggestedThumbnailTappedAt = NEVER
-    private var suggestedCarouselSeenAt = NEVER
+    /**
+     * Le carrousel « Suggestions de reels » était-il visible sur le dernier écran à barre
+     * d'onglets ? Un état plutôt qu'un horodatage : immobile devant le carrousel, Instagram
+     * n'envoie plus d'événement, et le tap peut venir bien après le dernier écran observé.
+     */
+    private var carouselOnLastTabScreen = false
+    private var lastTabScreenAt = NEVER
 
     /**
      * Une « entrée » dans le lecteur plein écran (F3) : de son ouverture à sa fermeture. Un seul
@@ -83,7 +92,7 @@ class BlockingEngine(private val config: SelectorConfig) {
      */
     fun onScrolled(node: ScreenNode?, index: Int, deltaY: Int?, now: Long) {
         if (node == null || !matches(node, clipsViewer)) return
-        val e = entry ?: ViewerEntry(suggested = f6bEnabled && isSuggestedOpening(now)).also { entry = it }
+        val e = entry ?: openEntry(now)
         if (e.violation != null) return
         when {
             deltaY != null && abs(deltaY) >= SWIPE_MIN_PX -> e.violation = "défilement du lecteur ($deltaY px)"
@@ -108,9 +117,17 @@ class BlockingEngine(private val config: SelectorConfig) {
     private fun observeViewer(screen: Screen, now: Long) {
         if (!screen.has(clipsViewer)) {
             entry = null
+            // Seuls les écrans à barre d'onglets (fil, profil, recherche…) mettent à jour le
+            // repère : les écrans de transition du lecteur ne doivent pas l'effacer.
+            if (screen.has(tabHome)) {
+                val carousel = screen.has(suggestedCarousel)
+                if (carousel != carouselOnLastTabScreen) trace("F6b : carrousel ${if (carousel) "visible" else "hors écran"}")
+                carouselOnLastTabScreen = carousel
+                lastTabScreenAt = now
+            }
             return
         }
-        val e = entry ?: ViewerEntry(suggested = f6bEnabled && isSuggestedOpening(now)).also { entry = it }
+        val e = entry ?: openEntry(now)
         if (e.suggested || e.violation != null) return
         val author = screen.findFirst(clipsAuthor).firstOrNull()?.label?.trim() ?: return
         when (e.author) {
@@ -134,9 +151,6 @@ class BlockingEngine(private val config: SelectorConfig) {
                 else -> null
             }
         }
-
-        // Mémorise le passage devant le carrousel de reels suggérés (origine pour F6b).
-        if (screen.has(suggestedCarousel)) suggestedCarouselSeenAt = now
 
         // F2 : grille Explorer sans saisie de recherche.
         // - Arrivée par la loupe : Kestrel ouvre directement la recherche de comptes.
@@ -179,12 +193,23 @@ class BlockingEngine(private val config: SelectorConfig) {
     /**
      * Le lecteur vient de s'ouvrir : vient-il du carrousel « Suggestions de reels » ?
      * Signal principal : tap sur une vignette du carrousel juste avant. Signal de secours :
-     * le carrousel était à l'écran et le lecteur s'ouvre dans la fenêtre propre aux suggestions
+     * le carrousel était sur le dernier écran à onglets et le lecteur s'ouvre dans la fenêtre propre aux suggestions
      * (un reel du fil s'ouvre, lui, dans la fenêtre principale).
      */
+    private fun openEntry(now: Long): ViewerEntry {
+        val suggested = f6bEnabled && isSuggestedOpening(now)
+        trace(
+            "F6b : lecteur ouvert, suggéré=$suggested (vignette il y a ${age(now, suggestedThumbnailTappedAt)}, " +
+                "carrousel=$carouselOnLastTabScreen il y a ${age(now, lastTabScreenAt)}, fenêtre=$windowClass)",
+        )
+        return ViewerEntry(suggested).also { entry = it }
+    }
+
+    private fun age(now: Long, at: Long) = if (at == NEVER) "jamais" else "${now - at} ms"
+
     private fun isSuggestedOpening(now: Long): Boolean {
         if (now - suggestedThumbnailTappedAt <= ORIGIN_WINDOW_MS) return true
-        return now - suggestedCarouselSeenAt <= ORIGIN_WINDOW_MS &&
+        return carouselOnLastTabScreen && now - lastTabScreenAt <= CAROUSEL_MEMORY_MS &&
             windowClass != null && windowClass in config.suggestedViewerWindows
     }
 
@@ -197,6 +222,9 @@ class BlockingEngine(private val config: SelectorConfig) {
         /** Après une action, laisse à Instagram le temps de changer d'écran. */
         const val COOLDOWN_MS = 700L
         const val ORIGIN_WINDOW_MS = 4_000L
+
+        /** Durée pendant laquelle on peut rester devant le carrousel avant de taper (F6b). */
+        const val CAROUSEL_MEMORY_MS = 60_000L
 
         /** Au-delà, une grille Explorer qui réapparaît après l'ouverture de la recherche est un retour. */
         const val SEARCH_RETURN_MS = 1_500L

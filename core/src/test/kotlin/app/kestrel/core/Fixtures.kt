@@ -40,5 +40,6 @@ object Fixtures {
         "onglet_reels", "fil_haut", "explorer_grille", "recherche_saisie", "mp_conversation",
         "mp_reel_ouvert", "fil_reel_suivi", "fil_reel_ouvert", "profil_reel_ouvert",
         "fil_carrousel_suggeres", "carrousel_reel_ouvert", "menu_titre_fil", "fil_suivis_haut",
+        "fil_carrousel_suggeres_en",
     )
 }

@@ -133,3 +133,17 @@ Les plages sont jugées sur l'heure réseau quand Android la connaît
 téléphone, dans le fuseau horaire du téléphone. Limite connue : changer de fuseau horaire
 décale les plages, comme pour un réveil.
 
+
+## F8 : Instagram en anglais (18/12/2026)
+
+Recette en anglais : T1 à T7 validés. Les repères reposent surtout sur des identifiants de
+vues, identiques dans les deux langues ; le carrousel s'intitule « Suggested reels »
+(écran de test `fil_carrousel_suggeres_en`).
+
+**T9 reste ouvert.** Un reel du carrousel s'est lu en anglais : Android n'a pas transmis la
+vue touchée (clic sans source), et le signal de secours exigeait d'avoir vu le carrousel
+moins de 4 s avant le tap, alors qu'Instagram n'envoie plus d'événement quand on reste
+immobile. Le secours retient désormais l'état du dernier écran à onglets (60 s au plus),
+mais un second essai a échoué avant qu'on ait pu le diagnostiquer. Le service journalise
+maintenant les lignes « F6b : … » (carrousel visible ou non, origine supposée du lecteur) :
+les relever au prochain carrousel rencontré.

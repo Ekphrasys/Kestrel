@@ -63,6 +63,7 @@ class KestrelAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         config = SelectorConfig.loadEmbedded()
         engine = BlockingEngine(config)
+        engine.trace = { Log.d(TAG, it) }
         guard = SettingsGuard(config)
         stats = BlockStats(this)
         store = ControlStore.get(this)
