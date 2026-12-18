@@ -13,6 +13,31 @@ object NodeSnapshot {
     private const val MAX_DEPTH = 80
     private const val MAX_NODES = 4000
 
+    /** Le nœud seul, sans ses enfants : une seule lecture, pour les événements et les recherches. */
+    fun shallow(node: AccessibilityNodeInfo): ScreenNode {
+        val rect = Rect()
+        node.getBoundsInScreen(rect)
+        return ScreenNode(
+            className = node.className?.toString(),
+            viewId = node.viewIdResourceName,
+            text = node.text?.toString(),
+            contentDescription = node.contentDescription?.toString(),
+            bounds = Bounds(rect.left, rect.top, rect.right, rect.bottom),
+            flags = flagsOf(node),
+        )
+    }
+
+    /** Le nœud et [levels] parents au plus, du plus proche au plus lointain. */
+    fun withParents(node: AccessibilityNodeInfo, levels: Int): List<ScreenNode> {
+        val result = ArrayList<ScreenNode>(levels + 1)
+        var current: AccessibilityNodeInfo? = node
+        while (current != null && result.size <= levels) {
+            result += shallow(current)
+            current = current.parent
+        }
+        return result
+    }
+
     fun capture(root: AccessibilityNodeInfo): ScreenNode {
         val budget = intArrayOf(MAX_NODES)
         return convert(root, 0, budget, Rect())

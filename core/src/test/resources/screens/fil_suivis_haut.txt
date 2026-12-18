@@ -1,0 +1,113 @@
+# kestrel-dump 1
+# instagram: 459.1.0.56.68
+# langue: fr-FR
+# android: 17 (API 37)
+# étiquette: fil_suivis_haut
+cls=android.widget.FrameLayout bounds=0,0,1080,2340 flags=visible
+  cls=android.widget.LinearLayout bounds=0,0,1080,2340 flags=visible
+    cls=android.widget.FrameLayout bounds=0,0,1080,2340 flags=visible
+      cls=android.widget.LinearLayout id="com.instagram.android:id/action_bar_root" bounds=0,0,1080,2340 flags=visible
+        cls=android.widget.FrameLayout id="android:id/content" bounds=0,0,1080,2340 flags=visible
+          cls=android.widget.FrameLayout bounds=0,0,1080,2340 flags=visible
+            cls=android.widget.FrameLayout id="com.instagram.android:id/overlay_layout_container" bounds=0,0,1080,2340 flags=visible
+            cls=android.widget.FrameLayout id="com.instagram.android:id/swipe_navigation_container" bounds=0,0,1080,2340 flags=visible
+              cls=android.widget.FrameLayout id="com.instagram.android:id/layout_container_left" bounds=0,0,0,2340
+              cls=android.view.ViewGroup id="com.instagram.android:id/layout_container_center_right_coordinator_layout" bounds=0,0,1080,2196 flags=visible
+                cls=android.widget.FrameLayout id="com.instagram.android:id/layout_container_right" bounds=0,98,1080,2196 flags=visible
+                cls=android.widget.FrameLayout id="com.instagram.android:id/activity_and_camera_shared_views_main_container" bounds=0,98,1080,2196 flags=visible
+                cls=android.view.ViewGroup id="com.instagram.android:id/layout_container_main_panel" bounds=0,98,1080,2196 flags=visible
+                  cls=android.widget.FrameLayout id="com.instagram.android:id/layout_container_main_wrapper" bounds=0,98,1080,2196 flags=visible
+                    cls=android.widget.FrameLayout id="com.instagram.android:id/layout_container_main" bounds=0,98,1080,2196 flags=visible
+                    cls=androidx.viewpager.widget.ViewPager id="com.instagram.android:id/swipeable_tab_view_pager" bounds=0,98,1080,2196 flags=scrollable,visible
+                      cls=androidx.recyclerview.widget.RecyclerView id="com.instagram.android:id/swipeable_nav_view_pager_inner_recycler_view" bounds=0,98,1080,2196 flags=scrollable,visible
+                        cls=android.widget.FrameLayout bounds=0,98,1080,2196 flags=visible
+                          cls=android.widget.FrameLayout id="com.instagram.android:id/layout_container_swipeable" bounds=0,98,1080,2196 flags=visible
+                            cls=android.widget.FrameLayout id="com.instagram.android:id/layout_listview_parent_container" bounds=0,98,1080,2196 flags=visible
+                              cls=android.widget.LinearLayout bounds=0,98,1080,2196 flags=visible
+                                cls=android.widget.LinearLayout bounds=0,98,1080,2196 flags=visible
+                                  cls=android.widget.FrameLayout id="com.instagram.android:id/refreshable_container" bounds=0,98,1080,2196 flags=visible
+                                    cls=androidx.recyclerview.widget.RecyclerView id="android:id/list" bounds=0,98,1080,2196 flags=scrollable,visible
+                                      cls=android.view.View id="com.instagram.android:id/gap_binder_group" bounds=0,98,1080,266 flags=visible
+                                      cls=android.widget.LinearLayout bounds=0,266,1080,655 flags=visible
+                                        cls=android.widget.FrameLayout id="com.instagram.android:id/reels_tray_container" bounds=0,266,1080,655 flags=visible
+                                          cls=androidx.recyclerview.widget.RecyclerView desc="t1" bounds=0,266,1080,655 flags=scrollable,visible
+                                            cls=android.widget.LinearLayout id="com.instagram.android:id/outer_container" bounds=0,266,295,655 flags=clickable,visible
+                                              cls=android.widget.FrameLayout id="com.instagram.android:id/avatar_view" bounds=0,302,295,585 flags=visible
+                                                cls=android.widget.Button desc="t2" bounds=0,302,295,585 flags=clickable,visible
+                                                  cls=android.widget.FrameLayout id="com.instagram.android:id/avatar_container" bounds=0,302,295,585 flags=visible
+                                                    cls=android.view.View id="com.instagram.android:id/seen_state" bounds=18,320,277,579 flags=visible
+                                                    cls=android.widget.ImageView id="com.instagram.android:id/avatar_image_view" desc="t2" bounds=39,341,256,558 flags=visible
+                                              cls=android.view.ViewGroup id="com.instagram.android:id/title_container" bounds=0,585,295,631 flags=visible
+                                                cls=android.widget.TextView id="com.instagram.android:id/username" text="t3" bounds=52,585,244,631 flags=visible
+                                            cls=android.widget.LinearLayout id="com.instagram.android:id/outer_container" bounds=295,266,590,655 flags=clickable,visible
+                                              cls=android.widget.FrameLayout id="com.instagram.android:id/avatar_view" bounds=295,302,590,585 flags=visible
+                                                cls=android.widget.Button desc="t4" bounds=295,302,590,585 flags=clickable,visible
+                                                  cls=android.widget.FrameLayout id="com.instagram.android:id/avatar_container" bounds=295,302,590,585 flags=visible
+                                                    cls=android.view.View id="com.instagram.android:id/seen_state" bounds=313,320,572,579 flags=visible
+                                                    cls=android.widget.ImageView id="com.instagram.android:id/avatar_image_view" desc="t4" bounds=334,341,551,558 flags=visible
+                                              cls=android.view.ViewGroup id="com.instagram.android:id/title_container" bounds=295,585,590,631 flags=visible
+                                                cls=android.widget.TextView id="com.instagram.android:id/username" text="t5" bounds=307,585,578,631 flags=visible
+                                            cls=android.widget.LinearLayout id="com.instagram.android:id/outer_container" bounds=590,266,885,655 flags=clickable,visible
+                                              cls=android.widget.FrameLayout id="com.instagram.android:id/avatar_view" bounds=590,302,885,585 flags=visible
+                                                cls=android.widget.Button desc="t6" bounds=590,302,885,585 flags=clickable,visible
+                                                  cls=android.widget.FrameLayout id="com.instagram.android:id/avatar_container" bounds=590,302,885,585 flags=visible
+                                                    cls=android.view.View id="com.instagram.android:id/seen_state" bounds=608,320,867,579 flags=visible
+                                                    cls=android.widget.ImageView id="com.instagram.android:id/avatar_image_view" desc="t6" bounds=629,341,846,558 flags=visible
+                                              cls=android.view.ViewGroup id="com.instagram.android:id/title_container" bounds=590,585,885,631 flags=visible
+                                                cls=android.widget.TextView id="com.instagram.android:id/username" text="t7" bounds=602,585,873,631 flags=visible
+                                            cls=android.widget.LinearLayout id="com.instagram.android:id/outer_container" bounds=885,266,1080,655 flags=clickable,visible
+                                              cls=android.widget.FrameLayout id="com.instagram.android:id/avatar_view" bounds=885,302,1080,585 flags=visible
+                                                cls=android.widget.Button desc="t8" bounds=885,302,1080,585 flags=clickable,visible
+                                                  cls=android.widget.FrameLayout id="com.instagram.android:id/avatar_container" bounds=885,302,1080,585 flags=visible
+                                                    cls=android.view.View id="com.instagram.android:id/seen_state" bounds=903,320,1080,579 flags=visible
+                                                    cls=android.widget.ImageView id="com.instagram.android:id/avatar_image_view" desc="t8" bounds=924,341,1080,558 flags=visible
+                                              cls=android.view.ViewGroup id="com.instagram.android:id/title_container" bounds=885,585,1080,631 flags=visible
+                                                cls=android.widget.TextView id="com.instagram.android:id/username" text="t9" bounds=944,585,1080,631 flags=visible
+                                      cls=android.view.ViewGroup bounds=0,655,1080,811 flags=visible
+                                        cls=android.view.ViewGroup id="com.instagram.android:id/row_feed_profile_header" desc="t10" bounds=0,655,1080,811 flags=visible
+                                          cls=android.widget.Button id="com.instagram.android:id/feed_header_avatar_tap_target" bounds=0,655,147,811 flags=clickable,longClickable,visible
+                                            cls=android.view.View bounds=33,676,147,790 flags=visible
+                                            cls=android.widget.ImageView id="com.instagram.android:id/row_feed_photo_profile_imageview" desc="t11" bounds=45,688,135,778 flags=visible
+                                          cls=android.widget.Button id="com.instagram.android:id/row_feed_photo_profile_name" text="t12" desc="t12" bounds=147,655,948,731 flags=clickable,visible
+                                          cls=android.widget.Button id="com.instagram.android:id/secondary_label" text="t13" desc="t13" bounds=147,730,948,811 flags=clickable,visible
+                                          cls=android.widget.ImageView id="com.instagram.android:id/media_option_button" desc="t14" bounds=948,661,1080,805 flags=clickable,visible
+                                      cls=android.view.ViewGroup bounds=0,811,1080,2196 flags=visible
+                                        cls=android.view.ViewGroup id="com.instagram.android:id/video_container" bounds=0,811,1080,2196 flags=visible
+                                          cls=android.widget.FrameLayout id="com.instagram.android:id/video_container" bounds=0,811,1080,2196 flags=visible
+                                            cls=android.widget.FrameLayout id="com.instagram.android:id/media_group" bounds=0,811,1080,2196 flags=clickable,visible
+                                              cls=android.widget.FrameLayout id="com.instagram.android:id/row_feed_photo_imageview" desc="t15" bounds=0,811,1080,2196 flags=visible
+                                                cls=android.widget.ImageView bounds=0,811,1080,2196 flags=visible
+                                          cls=android.view.ViewGroup id="com.instagram.android:id/video_container" bounds=0,811,1080,2196 flags=visible
+                                            cls=android.view.ViewGroup bounds=0,811,1080,2196 flags=visible
+                                              cls=android.view.ViewGroup bounds=0,811,1080,2196 flags=visible
+                                              cls=android.widget.FrameLayout bounds=0,811,1080,2196 flags=visible
+                                                cls=android.widget.FrameLayout bounds=0,811,1080,2196 flags=visible
+                                                  cls=android.widget.FrameLayout id="com.instagram.android:id/video_states" bounds=0,811,1080,2196 flags=visible
+                                              cls=android.view.ViewGroup bounds=540,1531,540,1531
+                                              cls=android.view.ViewGroup bounds=0,2126,920,2196 flags=visible
+                                                cls=android.widget.FrameLayout bounds=0,2126,126,2196 flags=visible
+                                                  cls=android.view.ViewGroup id="com.instagram.android:id/indicator_background_view" bounds=42,2126,125,2196 flags=clickable,visible
+                                                    cls=android.widget.Button id="com.instagram.android:id/indicator_icon_view" desc="t16" bounds=62,2146,105,2189 flags=visible
+                                              cls=android.view.ViewGroup bounds=0,2132,1080,2196 flags=visible
+                                                cls=android.view.ViewGroup bounds=919,2132,1080,2196 flags=clickable,visible
+                                                  cls=android.widget.LinearLayout desc="Activer le son" bounds=961,2132,1038,2196 flags=visible
+                                                    cls=android.widget.ImageView id="com.instagram.android:id/slideout_iconview_icon" bounds=980,2151,1019,2190 flags=visible
+                                  cls=android.widget.LinearLayout id="com.instagram.android:id/action_bottom_button" bounds=0,2196,1080,2196
+                        cls=android.widget.FrameLayout bounds=1080,98,1080,2196
+                          cls=android.widget.FrameLayout id="com.instagram.android:id/layout_container_swipeable" bounds=1080,98,1080,2196
+                        cls=android.widget.FrameLayout bounds=2160,98,1080,2196
+                          cls=android.widget.FrameLayout id="com.instagram.android:id/layout_container_swipeable" bounds=2160,98,1080,2196
+                        cls=android.widget.FrameLayout bounds=3240,98,1080,2196
+                          cls=android.widget.FrameLayout id="com.instagram.android:id/layout_container_swipeable" bounds=3240,98,1080,2196
+                        cls=android.widget.FrameLayout bounds=4320,98,1080,2196
+                          cls=android.widget.FrameLayout id="com.instagram.android:id/layout_container_swipeable" bounds=4320,98,1080,2196
+                    cls=android.widget.FrameLayout id="com.instagram.android:id/action_bar_container" bounds=0,98,1080,266 flags=visible
+                      cls=android.widget.FrameLayout id="com.instagram.android:id/action_bar_wrapper" bounds=0,98,1080,266 flags=visible
+                        cls=android.widget.LinearLayout id="com.instagram.android:id/action_bar" bounds=0,98,1080,266 flags=clickable,visible
+                          cls=android.widget.LinearLayout id="com.instagram.android:id/action_bar_new_title_container" bounds=0,98,996,266 flags=clickable,visible
+                            cls=android.widget.ImageView id="com.instagram.android:id/action_bar_button_back" desc="Retour" bounds=0,98,168,266 flags=clickable,visible
+                            cls=android.widget.LinearLayout bounds=168,146,473,217 flags=visible
+                              cls=android.widget.LinearLayout id="com.instagram.android:id/action_bar_title_and_icons" bounds=168,146,473,217 flags=visible
+                                cls=android.widget.TextView id="com.instagram.android:id/action_bar_title" text="Suivi(e)" desc="Suivi(e)" bounds=216,146,437,217 flags=clickable,visible
+                                cls=android.widget.LinearLayout id="com.instagram.android:id/action_bar_little_icon_container" bounds=437,181,437,181
+              cls=android.widget.FrameLayout id="com.instagram.android:id/bottom_sheet_camera_container" bounds=0,98,1080,2340 flags=visible

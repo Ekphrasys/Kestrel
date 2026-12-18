@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "package": "com.instagram.android",
+  "instagram_version": "459.1.0.56.68",
+
+  "selectors": {
+    "tab_home": [
+      { "id": "feed_tab" },
+      { "desc": ["Home", "Accueil"], "class": "FrameLayout", "flags": ["clickable"] }
+    ],
+    "tab_home_selected": [
+      { "id": "feed_tab", "flags": ["selected"] },
+      { "desc": ["Home", "Accueil"], "class": "FrameLayout", "flags": ["clickable", "selected"] }
+    ],
+    "tab_reels_selected": [
+      { "id": "clips_tab", "flags": ["selected"] },
+      { "desc": ["Reels"], "class": "FrameLayout", "flags": ["clickable", "selected"],
+        "note": "FrameLayout : l'onglet du haut « Reels » du lecteur est un LinearLayout" }
+    ],
+
+    "explore_grid_item": [
+      { "id": "grid_card_layout_container" }
+    ],
+    "search_bar": [
+      { "id": "action_bar_search_edit_text" },
+      { "desc": ["Rechercher", "Search"], "class": "Button" }
+    ],
+    "search_field_editing": [
+      { "id": "action_bar_search_edit_text", "class": "EditText",
+        "note": "dans la grille, c'est un Button (marqué « editable » lui aussi)" },
+      { "class": "EditText", "label": ["Rechercher", "Search"], "flags": ["editable"] }
+    ],
+
+    "clips_viewer": [
+      { "id": "clips_viewer_view_pager" }
+    ],
+    "suggested_carousel": [
+      { "id": "clips_header_title" },
+      { "text": ["Suggestions de reels", "Suggested reels"] }
+    ],
+    "suggested_thumbnail": [
+      { "id": "preview_container", "visible": false }
+    ]
+  },
+
+  "windows": {
+    "suggested_viewer": ["ModalActivity"]
+  }
+}

@@ -1,0 +1,18 @@
+# kestrel-dump 1
+# instagram: 459.1.0.56.68
+# langue: fr-FR
+# android: 17 (API 37)
+# étiquette: menu_titre_fil
+cls=android.widget.FrameLayout bounds=299,243,780,603 flags=visible
+  cls=android.widget.LinearLayout id="com.instagram.android:id/context_menu" bounds=299,243,780,603 flags=visible
+    cls=androidx.recyclerview.widget.RecyclerView id="com.instagram.android:id/context_menu_options_list" bounds=299,255,780,591 flags=visible
+      cls=android.widget.Button id="com.instagram.android:id/context_menu_item" desc="Suivi(e)" bounds=299,255,780,423 flags=clickable,visible
+        cls=android.widget.LinearLayout id="com.instagram.android:id/context_menu_start_items" bounds=359,291,648,387 flags=visible
+          cls=android.widget.ImageView id="com.instagram.android:id/context_menu_item_start_icon" bounds=359,291,455,387 flags=visible
+          cls=android.widget.LinearLayout bounds=479,308,648,369 flags=visible
+            cls=android.widget.TextView id="com.instagram.android:id/context_menu_item_label" text="Suivi(e)" bounds=479,308,648,369 flags=visible
+      cls=android.widget.Button id="com.instagram.android:id/context_menu_item" desc="Favoris" bounds=299,423,780,591 flags=clickable,visible
+        cls=android.widget.LinearLayout id="com.instagram.android:id/context_menu_start_items" bounds=359,459,638,555 flags=visible
+          cls=android.widget.ImageView id="com.instagram.android:id/context_menu_item_start_icon" bounds=359,459,455,555 flags=visible
+          cls=android.widget.LinearLayout bounds=479,476,638,537 flags=visible
+            cls=android.widget.TextView id="com.instagram.android:id/context_menu_item_label" text="Favoris" bounds=479,476,638,537 flags=visible

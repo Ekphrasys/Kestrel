@@ -8,6 +8,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +24,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -29,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -43,10 +48,13 @@ private data class UiState(
     val instagramVersion: String = "?",
     val dumpCount: Int = 0,
     val dumpDir: String = "",
+    val blocksToday: Int = 0,
+    val toastEnabled: Boolean = true,
 )
 
 class MainActivity : ComponentActivity() {
     private var state by mutableStateOf(UiState())
+    private val stats by lazy { BlockStats(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,6 +65,10 @@ class MainActivity : ComponentActivity() {
                     state = state,
                     onOpenAccessibility = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
                     onCapture = ::captureInstagram,
+                    onToastChange = { enabled ->
+                        stats.toastEnabled = enabled
+                        refresh()
+                    },
                 )
             }
         }
@@ -74,6 +86,8 @@ class MainActivity : ComponentActivity() {
             instagramVersion = DumpWriter.instagramVersion(this),
             dumpCount = DumpWriter.count(this),
             dumpDir = DumpWriter.directory(this)?.absolutePath ?: "indisponible",
+            blocksToday = stats.todayCount(),
+            toastEnabled = stats.toastEnabled,
         )
     }
 
@@ -95,7 +109,12 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun MainScreen(state: UiState, onOpenAccessibility: () -> Unit, onCapture: () -> Unit) {
+private fun MainScreen(
+    state: UiState,
+    onOpenAccessibility: () -> Unit,
+    onCapture: () -> Unit,
+    onToastChange: (Boolean) -> Unit,
+) {
     Scaffold { padding ->
         Column(
             modifier = Modifier
@@ -106,9 +125,13 @@ private fun MainScreen(state: UiState, onOpenAccessibility: () -> Unit, onCaptur
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text("Kestrel", style = MaterialTheme.typography.displaySmall)
-            Text("Étape 1 : observation d'Instagram, aucun blocage.", style = MaterialTheme.typography.bodyMedium)
+            Text(
+                "Étape 2 : onglet Reels, Explorer et reels suggérés bloqués.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
 
             ServiceCard(state, onOpenAccessibility)
+            BlocksCard(state, onToastChange)
             DebugCard(state, onCapture)
         }
     }
@@ -140,6 +163,20 @@ private fun ServiceCard(state: UiState, onOpenAccessibility: () -> Unit) {
                 )
             }
             Button(onClick = onOpenAccessibility) { Text("Ouvrir les réglages d'accessibilité") }
+        }
+    }
+}
+
+@Composable
+private fun BlocksCard(state: UiState, onToastChange: (Boolean) -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Blocages aujourd'hui : ${state.blocksToday}", style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Message « Reel bloqué »", modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
+                Switch(checked = state.toastEnabled, onCheckedChange = onToastChange)
+            }
         }
     }
 }

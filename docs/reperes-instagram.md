@@ -1,7 +1,7 @@
 # Repères d'écran Instagram
 
 Relevés lors de la session de capture du 18/12/2026.
-Instagram 458.0.0.58.163, en français, sur Samsung SM-S911B (Android 17).
+Instagram 459.1.0.56.68 (458.0.0.58.163 pour l'onglet Reels, capturé le 15/12), en français, sur Samsung SM-S911B (Android 17).
 
 Les identifiants de vues sont donnés sans le préfixe `com.instagram.android:id/`.
 Ce document sert de base à `selectors.json` (étape 2) et aux réparations après une mise à jour.
@@ -36,29 +36,38 @@ ou le carrousel. Elle est **présente** dans l'onglet Reels.
 | Menu du titre du fil | fenêtre séparée ; `context_menu_item` « Suivi(e) » et « Favoris » |
 | Fil « Suivi(e) » | `action_bar_title` = « Suivi(e) » ; « Retour » ; pas de barre d'onglets |
 
-## Décision F6 (18/12/2026) : forcer le fil « Abonnements »
+## Décision F2 (18/12/2026) : la loupe ouvre la recherche
+
+Renvoyer à l'accueil dès que la grille Explorer s'affiche rendrait la recherche de comptes
+inaccessible (T2). Comportement retenu, validé sur le téléphone :
+
+- grille Explorer affichée → Kestrel clique sur la barre de recherche (`search_bar`) ;
+- grille réaffichée plus de 1,5 s après ce clic (« Retour » depuis la recherche) → clic sur
+  l'onglet Accueil ;
+- fil d'accueil affiché (`feed_tab` sélectionné) → remise à zéro.
+
+Signaux écartés après essai : le tap sur la loupe (Instagram le signale parfois *après*
+l'affichage de la grille) et l'écran de recherche lui-même (statique, il ne produit presque
+aucun événement et n'est donc presque jamais évalué).
+
+## Décision F6 (18/12/2026) : règle abandonnée
 
 Le fil d'accueil s'ouvre en mode « Pour vous », qui mêle sans fin des publications
 suggérées. Le fil « Suivi(e) » est chronologique et charge d'anciennes publications sans fin
 (plus de 1600 parcourues pendant la capture) : « Vous êtes à jour » n'apparaît dans aucun des
-deux. F6 devient donc :
+deux, et F6 telle que décrite n'a plus d'objet.
 
-**F6 : pas de fil « Pour vous ».** Si le fil d'accueil affiche le titre « Pour vous »
-(`title_text` dans `action_bar_title_view`), Kestrel touche ce titre puis l'entrée
-« Suivi(e) » du menu (`context_menu_item`, libellé `context_menu_item_label`).
+Une variante a été essayée : basculer automatiquement « Pour vous » vers « Suivi(e) » (titre du
+fil `title_text`, puis entrée `context_menu_item` « Suivi(e) » du menu). Retirée après essai :
+le fil « Suivi(e) » est un écran séparé sans barre d'onglets, et le chargement du fil à
+l'ouverture d'Instagram déclenchait la bascule à chaque lancement. **Le fil d'accueil reste en
+mode « Pour vous » ; seule F6b (reels suggérés) est appliquée.** Le scénario T8 est sans objet.
 
-- Menu du titre : petite fenêtre séparée, entrées « Suivi(e) » et « Favoris ».
-- Fil « Suivi(e) » : écran séparé, bouton `action_bar_button_back` « Retour », titre
-  `action_bar_title` = « Suivi(e) », **pas de barre d'onglets**.
-- Revenir du fil « Suivi(e) » ramène sur « Pour vous », que F6 rebascule : c'est voulu, le
-  fil d'accueil n'est plus consultable qu'en mode « Suivi(e) ».
+Repères relevés pour mémoire :
 
-F6 ajoute une action automatique (deux clics de navigation) à celles prévues par le cahier
-des charges (« Retour » et clic sur Accueil). Cela reste de la navigation, sans action
-sociale. F6 reste désactivable seulement via le délai A1. Le scénario T8 devient :
-« Ouvrir le fil d'accueil bascule sur le fil Suivi(e) ».
-
-À vérifier en anglais (F8) : libellés « For you » et « Following » probables.
+- Menu du titre : petite fenêtre séparée, entrées `context_menu_item` « Suivi(e) » et « Favoris ».
+- Fil « Suivi(e) » : bouton `action_bar_button_back` « Retour », titre `action_bar_title` =
+  « Suivi(e) », pas de barre d'onglets.
 
 ## Lecteur de reels plein écran
 

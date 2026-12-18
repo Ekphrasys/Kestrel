@@ -1,6 +1,7 @@
 package app.kestrel.service
 
 import android.accessibilityservice.AccessibilityService
+import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -8,30 +9,39 @@ import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
+import app.kestrel.BlockStats
+import app.kestrel.core.Action
+import app.kestrel.core.BlockingEngine
+import app.kestrel.core.Decision
 import app.kestrel.core.Kestrel
 import app.kestrel.core.ScreenNode
-import app.kestrel.core.ScreenSummary
+import app.kestrel.core.SelectorConfig
 import app.kestrel.debug.DumpWriter
 
 /**
- * Étape 1 : le service observe Instagram et journalise ce qu'il voit, sans rien bloquer.
+ * Service d'accessibilité : transmet les événements d'Instagram au [BlockingEngine] et
+ * exécute ses décisions (clic sur une vue, « Retour »).
  *
- * Les événements « contenu modifié » sont déjà regroupés par Android toutes les 100 ms
+ * Les événements « contenu modifié » sont regroupés par Android toutes les 100 ms
  * (`notificationTimeout` dans `accessibility_service_config.xml`).
  */
 class KestrelAccessibilityService : AccessibilityService() {
 
     private val handler = Handler(Looper.getMainLooper())
-    private var lastWindowClass: String? = null
-    private var lastSummary: ScreenSummary? = null
+    private lateinit var config: SelectorConfig
+    private lateinit var engine: BlockingEngine
+    private lateinit var stats: BlockStats
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        config = SelectorConfig.loadEmbedded()
+        engine = BlockingEngine(config)
+        stats = BlockStats(this)
         instance = this
-        Log.i(TAG, "Service connecté")
+        Log.i(TAG, "Service connecté, sélecteurs prévus pour Instagram ${config.instagramVersion}")
     }
 
-    override fun onUnbind(intent: android.content.Intent?): Boolean {
+    override fun onUnbind(intent: Intent?): Boolean {
         Log.i(TAG, "Service déconnecté")
         instance = null
         return super.onUnbind(intent)
@@ -46,34 +56,62 @@ class KestrelAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
-        if (event.packageName?.toString() != Kestrel.INSTAGRAM_PACKAGE) return
+        if (event.packageName?.toString() != config.packageName) return
+        val now = SystemClock.uptimeMillis()
         when (event.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
-                lastWindowClass = event.className?.toString()
-                Log.d(TAG, "fenêtre ${lastWindowClass.short()}")
-                logScreen(force = true)
+                engine.onWindowChanged(event.className?.toString())
+                Log.d(TAG, "fenêtre ${event.className.short()}")
+                evaluate(now)
             }
-            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> logScreen(force = false)
-            AccessibilityEvent.TYPE_VIEW_SCROLLED -> Log.d(
-                TAG,
-                "défilement ${event.source?.viewIdResourceName.shortId() ?: event.className.short()} " +
-                    "dy=${event.scrollDeltaYOrNull()} index=${event.fromIndex}..${event.toIndex}/${event.itemCount}",
-            )
-            AccessibilityEvent.TYPE_VIEW_CLICKED -> Log.d(TAG, "clic ${event.describeSource()}")
-            AccessibilityEvent.TYPE_VIEW_SELECTED -> Log.d(TAG, "sélection ${event.describeSource()}")
+            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> evaluate(now)
+            AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
+                val node = event.source?.let(NodeSnapshot::shallow)
+                Log.v(TAG, "défilement ${node.describe()} index=${event.fromIndex}/${event.itemCount}")
+            }
+            AccessibilityEvent.TYPE_VIEW_CLICKED -> {
+                val nodes = event.source?.let { NodeSnapshot.withParents(it, PARENT_LEVELS) }.orEmpty()
+                engine.onClicked(nodes, now)
+                Log.d(TAG, "clic ${nodes.joinToString(" < ") { it.describe() }}")
+            }
+            AccessibilityEvent.TYPE_VIEW_SELECTED -> {
+                Log.d(TAG, "sélection ${event.source?.let(NodeSnapshot::shallow).describe()}")
+            }
         }
     }
 
-    /** Écrit un résumé de l'écran courant, seulement s'il a changé (ou si [force]). */
-    private fun logScreen(force: Boolean) {
+    /** Interroge l'écran, demande une décision au moteur et l'exécute. */
+    private fun evaluate(now: Long) {
         val start = SystemClock.uptimeMillis()
-        val root = rootInActiveWindow ?: return
-        if (root.packageName?.toString() != Kestrel.INSTAGRAM_PACKAGE) return
-        val summary = ScreenSummary.of(NodeSnapshot.capture(root))
-        if (!force && summary == lastSummary) return
-        lastSummary = summary
+        val roots = instagramRoots(all = false)
+        if (roots.isEmpty()) return
+        val screen = LiveScreen(roots, config.packageName)
+        val decision = engine.evaluate(screen, now) ?: return
+        val done = perform(decision, screen)
         val elapsed = SystemClock.uptimeMillis() - start
-        Log.d(TAG, "écran ${lastWindowClass.short()} ${summary.toLogString()} (${elapsed} ms)")
+        Log.i(
+            TAG,
+            "BLOCAGE ${decision.rule.code} : ${decision.reason} → ${decision.action.describe()} " +
+                "${if (done) "ok" else "ÉCHEC"} (${elapsed} ms, ${screen.queries} requêtes)",
+        )
+        if (done) {
+            stats.increment()
+            if (stats.toastEnabled) decision.rule.toast?.let { toast("Kestrel : $it") }
+        }
+    }
+
+    private fun perform(decision: Decision, screen: LiveScreen): Boolean = when (val action = decision.action) {
+        Action.Back -> performGlobalAction(GLOBAL_ACTION_BACK)
+        is Action.Click -> screen.clickTarget(config.group(action.group))
+            ?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+    }
+
+    /** Fenêtre active d'Instagram, ou toutes ses fenêtres (menus, pop-ups) si [all]. */
+    private fun instagramRoots(all: Boolean): List<AccessibilityNodeInfo> {
+        val active = rootInActiveWindow?.takeIf { it.packageName?.toString() == config.packageName }
+        if (!all) return listOfNotNull(active)
+        val others = windows.mapNotNull { it.root }.filter { it.packageName?.toString() == config.packageName }
+        return (listOfNotNull(active) + others).distinct()
     }
 
     // --- Mode debug -------------------------------------------------------------------------
@@ -83,10 +121,14 @@ class KestrelAccessibilityService : AccessibilityService() {
         handler.postDelayed({ dumpNow(label) }, delayMs)
     }
 
-    /** Enregistre l'arbre de l'écran Instagram visible dans un fichier texte. */
-    fun dumpNow(label: String?) {
-        val root = findInstagramRoot()
+    /** Enregistre l'arbre de l'écran Instagram visible ; réessaie une fois pendant une transition. */
+    fun dumpNow(label: String?, retry: Boolean = true) {
+        val root = instagramRoots(all = true).firstOrNull()
         if (root == null) {
+            if (retry) {
+                handler.postDelayed({ dumpNow(label, retry = false) }, DUMP_RETRY_MS)
+                return
+            }
             Log.w(TAG, "Capture impossible : Instagram n'est pas à l'écran")
             toast("Kestrel : Instagram n'est pas à l'écran")
             return
@@ -105,20 +147,14 @@ class KestrelAccessibilityService : AccessibilityService() {
         }.start()
     }
 
-    /** Racine de la fenêtre Instagram, même si une autre fenêtre (clavier, système) a le focus. */
-    private fun findInstagramRoot(): AccessibilityNodeInfo? {
-        rootInActiveWindow?.takeIf { it.packageName?.toString() == Kestrel.INSTAGRAM_PACKAGE }?.let { return it }
-        return windows.asSequence()
-            .mapNotNull { it.root }
-            .firstOrNull { it.packageName?.toString() == Kestrel.INSTAGRAM_PACKAGE }
-    }
-
     private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
     companion object {
         private const val TAG = Kestrel.LOG_TAG
+        private const val PARENT_LEVELS = 3
+        private const val DUMP_RETRY_MS = 400L
 
         /** Instance active, ou `null` si le service n'est pas activé dans les réglages. */
         @Volatile
@@ -127,16 +163,16 @@ class KestrelAccessibilityService : AccessibilityService() {
     }
 }
 
-private fun String?.short(): String = this?.substringAfterLast('.') ?: "?"
-private fun CharSequence?.short(): String = this?.toString().short()
-private fun String?.shortId(): String? = this?.substringAfter(":id/")
+private fun CharSequence?.short(): String = this?.toString()?.substringAfterLast('.') ?: "?"
 
-private fun AccessibilityEvent.scrollDeltaYOrNull(): Int? =
-    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) scrollDeltaY else null
+private fun ScreenNode?.describe(): String {
+    if (this == null) return "?"
+    val id = viewId?.substringAfter(":id/")
+    val text = label?.take(30)?.let { "\"$it\"" }
+    return listOfNotNull(className.short(), id, text).joinToString(" ")
+}
 
-private fun AccessibilityEvent.describeSource(): String {
-    val src = source
-    val id = src?.viewIdResourceName.shortId()
-    val label = (src?.contentDescription ?: src?.text ?: text.firstOrNull())?.toString()?.take(40)
-    return listOfNotNull(className.short(), id, label?.let { "\"$it\"" }).joinToString(" ")
+private fun Action.describe(): String = when (this) {
+    Action.Back -> "Retour"
+    is Action.Click -> "clic $group"
 }

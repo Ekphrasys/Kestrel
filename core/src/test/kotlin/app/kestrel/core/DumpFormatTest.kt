@@ -63,12 +63,4 @@ class DumpFormatTest {
             DumpFormat.parse("cls=A\n    cls=B\n")
         }
     }
-
-    @Test
-    fun `le résumé repère l'onglet sélectionné et les listes défilantes`() {
-        val summary = ScreenSummary.of(tree)
-        assertEquals(5, summary.nodeCount)
-        assertEquals(listOf("Reels"), summary.selected)
-        assertEquals(listOf("list"), summary.scrollables)
-    }
 }
