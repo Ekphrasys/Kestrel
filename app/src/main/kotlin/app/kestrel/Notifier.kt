@@ -71,7 +71,7 @@ object Notifier {
             PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = Notification.Builder(context, channel)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
