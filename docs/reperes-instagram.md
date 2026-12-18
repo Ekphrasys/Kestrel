@@ -108,3 +108,28 @@ lecteur lui-même.
 Copier l'arbre complet prend de 30 à 350 ms (220 à 330 nœuds), davantage quand une vidéo
 joue dans le fil. Le service de blocage doit interroger des vues précises
 (`findAccessibilityNodeInfosByViewId`) plutôt que copier tout l'arbre.
+
+## A4 : pages des Réglages de Kestrel (18/12/2026)
+
+Sur le Samsung SM-S911B (One UI, Android 17), les deux pages protégées sont dans
+`com.android.settings` (et non `com.samsung.accessibility`, écouté par précaution) :
+
+| Page | Activité | Repères (`selectors.json`) |
+|------|----------|----------------------------|
+| Accessibilité → Kestrel | `SubSettings` | `settings_service_description` : description du service (« Kestrel observe… », tirée de `strings.xml`) ou ligne « Raccourci vers Kestrel » |
+| Infos de l'appli | `InstalledAppDetails` | `settings_app_name` (titre « Kestrel ») **et** `settings_force_stop` (« Forcer l'arrêt ») |
+
+La liste des services d'accessibilité (où figure aussi « Kestrel ») reste libre : on peut
+toujours y couper le service, ce qui déclenche l'alerte A6. Si la description du service
+change dans `strings.xml`, mettre à jour `settings_service_description`.
+
+Écrans de test : `reglages_kestrel_accessibilite`, `reglages_kestrel_infos`,
+`reglages_liste_accessibilite`.
+
+## F10 : plages libres et heure
+
+Les plages sont jugées sur l'heure réseau quand Android la connaît
+(`SystemClock.currentNetworkTimeClock`, sans permission Internet), sinon sur l'heure du
+téléphone, dans le fuseau horaire du téléphone. Limite connue : changer de fuseau horaire
+décale les plages, comme pour un réveil.
+

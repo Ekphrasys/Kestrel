@@ -24,3 +24,14 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
 }
+
+// Anonymise une capture du mode debug pour en faire un écran de test (voir README, « Réparer
+// la détection »). Exemple :
+//   ./gradlew -q :core:anonymiser --args="debug-dumps/dump-….txt core/src/test/resources/screens/nom.txt"
+tasks.register<JavaExec>("anonymiser") {
+    group = "kestrel"
+    description = "Anonymise une capture du mode debug en écran de test"
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("app.kestrel.core.tools.AnonymiserKt")
+    workingDir = rootDir
+}
