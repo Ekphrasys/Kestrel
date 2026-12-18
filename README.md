@@ -158,10 +158,15 @@ texte (une ligne par vue : classe, identifiant, texte, description, position, é
 **Depuis le PC (recommandé)** : afficher l'écran voulu dans Instagram, puis :
 
 ```bash
-adb shell am broadcast -a app.kestrel.action.DUMP -n app.kestrel/.debug.DumpReceiver --es label onglet_reels
+adb shell am broadcast --receiver-foreground -a app.kestrel.action.DUMP -n app.kestrel/.debug.DumpReceiver --es label onglet_reels
 ```
 
-L'étiquette (`label`) est ajoutée au nom du fichier ; elle est facultative.
+L'étiquette (`label`) est ajoutée au nom du fichier ; elle est facultative. L'option
+`--receiver-foreground` est indispensable : sans elle, Android peut retarder le message de
+plus d'une minute quand Kestrel est en arrière-plan.
+
+> Les captures contiennent tout le texte visible à l'écran (messages privés, noms de
+> comptes). Ne pas les versionner telles quelles : `debug-dumps/` est ignoré par git.
 
 **Depuis le téléphone** : quitter Instagram sur l'écran voulu, ouvrir Kestrel, appuyer sur
 « Capturer l'écran Instagram ». Instagram revient au premier plan et la capture a lieu
