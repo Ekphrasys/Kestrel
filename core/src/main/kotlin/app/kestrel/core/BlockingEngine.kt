@@ -41,6 +41,9 @@ class BlockingEngine(private val config: SelectorConfig) {
     private val suggestedCarousel = config.group("suggested_carousel")
     private val suggestedThumbnail = config.group("suggested_thumbnail")
 
+    /** F6b activée (réglage ; la couper passe par le délai A1). Coupée, un reel suggéré suit F3. */
+    var f6bEnabled = true
+
     private var windowClass: String? = null
     private var cooldownUntil = Long.MIN_VALUE
 
@@ -80,7 +83,7 @@ class BlockingEngine(private val config: SelectorConfig) {
      */
     fun onScrolled(node: ScreenNode?, index: Int, deltaY: Int?, now: Long) {
         if (node == null || !matches(node, clipsViewer)) return
-        val e = entry ?: ViewerEntry(suggested = isSuggestedOpening(now)).also { entry = it }
+        val e = entry ?: ViewerEntry(suggested = f6bEnabled && isSuggestedOpening(now)).also { entry = it }
         if (e.violation != null) return
         when {
             deltaY != null && abs(deltaY) >= SWIPE_MIN_PX -> e.violation = "défilement du lecteur ($deltaY px)"
@@ -107,7 +110,7 @@ class BlockingEngine(private val config: SelectorConfig) {
             entry = null
             return
         }
-        val e = entry ?: ViewerEntry(suggested = isSuggestedOpening(now)).also { entry = it }
+        val e = entry ?: ViewerEntry(suggested = f6bEnabled && isSuggestedOpening(now)).also { entry = it }
         if (e.suggested || e.violation != null) return
         val author = screen.findFirst(clipsAuthor).firstOrNull()?.label?.trim() ?: return
         when (e.author) {

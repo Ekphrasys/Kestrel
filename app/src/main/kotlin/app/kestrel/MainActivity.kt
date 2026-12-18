@@ -1,75 +1,55 @@
 package app.kestrel
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.unit.dp
+import app.kestrel.control.ControlStore
 import app.kestrel.core.Kestrel
+import app.kestrel.core.control.Change
+import app.kestrel.core.control.Control
+import app.kestrel.core.control.Passcode
+import app.kestrel.core.control.RequestResult
 import app.kestrel.debug.DumpWriter
 import app.kestrel.service.KestrelAccessibilityService
+import app.kestrel.ui.KestrelApp
+import app.kestrel.ui.Nav
+import app.kestrel.ui.UiActions
+import app.kestrel.ui.UiState
 
-/** État affiché par l'écran, relu à chaque retour sur l'app. */
-private data class UiState(
-    val serviceEnabled: Boolean = false,
-    val serviceRunning: Boolean = false,
-    val instagramVersion: String = "?",
-    val dumpCount: Int = 0,
-    val dumpDir: String = "",
-    val blocksToday: Int = 0,
-    val toastEnabled: Boolean = true,
-)
-
-class MainActivity : ComponentActivity() {
-    private var state by mutableStateOf(UiState())
+class MainActivity : ComponentActivity(), UiActions {
+    private val store by lazy { ControlStore.get(this) }
     private val stats by lazy { BlockStats(this) }
+
+    private var ui by mutableStateOf<UiState?>(null)
+    private var nav by mutableStateOf(Nav.HOME)
+    private var message by mutableStateOf<String?>(null)
+
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
-                MainScreen(
-                    state = state,
-                    onOpenAccessibility = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
-                    onCapture = ::captureInstagram,
-                    onToastChange = { enabled ->
-                        stats.toastEnabled = enabled
-                        refresh()
-                    },
-                )
+                ui?.let { KestrelApp(it, nav, message, this) }
             }
         }
     }
@@ -79,20 +59,124 @@ class MainActivity : ComponentActivity() {
         refresh()
     }
 
-    private fun refresh() {
-        state = UiState(
+    /** Relit l'état (appelé au retour sur l'app et chaque seconde tant qu'elle est visible). */
+    override fun refresh() {
+        val state = store.state()
+        val wallNow = store.clock.wallNow()
+        if (state.pending == null && nav == Nav.DELAY) nav = Nav.HOME
+        ui = UiState(
+            control = state,
+            wallNow = wallNow,
+            blockingActive = Control.blockingActive(state, wallNow),
+            networkTime = store.clock.usesNetworkTime(),
             serviceEnabled = AccessibilityStatus.isEnabled(this),
             serviceRunning = AccessibilityStatus.isRunning(this),
+            batteryExempt = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName),
+            notificationsAllowed = Notifier.canPost(this),
+            blocksToday = stats.todayCount(),
             instagramVersion = DumpWriter.instagramVersion(this),
             dumpCount = DumpWriter.count(this),
             dumpDir = DumpWriter.directory(this)?.absolutePath ?: "indisponible",
-            blocksToday = stats.todayCount(),
-            toastEnabled = stats.toastEnabled,
         )
     }
 
+    // --- Navigation et messages ---------------------------------------------------------------
+
+    override fun navigate(to: Nav) {
+        nav = to
+        message = null
+    }
+
+    override fun dismissMessage() {
+        message = null
+    }
+
+    // --- Premier lancement ------------------------------------------------------------------
+
+    override fun openAccessibilitySettings() {
+        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+    }
+
+    @SuppressLint("BatteryLife") // Usage personnel : l'exclusion est indispensable sur Samsung.
+    override fun requestBatteryExemption() {
+        startActivity(
+            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")),
+        )
+    }
+
+    override fun requestNotifications() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    override fun finishOnboarding() {
+        store.update(Control::finishOnboarding)
+        refresh()
+    }
+
+    // --- Demandes (A1) ----------------------------------------------------------------------
+
+    override fun request(change: Change) {
+        val result = store.request(change)
+        message = when (result) {
+            is RequestResult.Applied -> "${change.label} : appliqué."
+            is RequestResult.Delayed -> {
+                nav = Nav.DELAY
+                null
+            }
+            is RequestResult.Rejected -> result.reason
+        }
+        refresh()
+    }
+
+    override fun cancelPending() {
+        store.update(Control::cancelPending)
+        nav = Nav.HOME
+        message = "Demande annulée."
+        refresh()
+    }
+
+    override fun unlockWithCode(code: String): Boolean {
+        val ok = store.update { Control.unlockWithCode(it, code) }
+        if (ok) {
+            nav = Nav.HOME
+            message = "Code accepté : demande appliquée."
+        }
+        refresh()
+        return ok
+    }
+
+    override fun setCode(code: String?) {
+        request(Change.SetCode(code?.let(Passcode::hash)))
+    }
+
+    // --- Fin du délai (A2) ------------------------------------------------------------------
+
+    override fun choosePause() {
+        store.update { Control.choosePause(it, store.clock.monotonic()) }
+        refresh()
+    }
+
+    override fun chooseDisable() {
+        store.update(Control::chooseDisable)
+        refresh()
+    }
+
+    override fun reactivate() {
+        store.update(Control::reactivate)
+        refresh()
+    }
+
+    override fun setToast(enabled: Boolean) {
+        store.update { Control.setToast(it, enabled) }
+        refresh()
+    }
+
+    // --- Mode debug -------------------------------------------------------------------------
+
     /** Ramène Instagram au premier plan (sur l'écran quitté) et le capture après un court délai. */
-    private fun captureInstagram() {
+    override fun captureInstagram() {
         val service = KestrelAccessibilityService.instance
         val launch = packageManager.getLaunchIntentForPackage(Kestrel.INSTAGRAM_PACKAGE)
         if (service == null || launch == null) {
@@ -105,102 +189,5 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val CAPTURE_DELAY_MS = 3_000L
-    }
-}
-
-@Composable
-private fun MainScreen(
-    state: UiState,
-    onOpenAccessibility: () -> Unit,
-    onCapture: () -> Unit,
-    onToastChange: (Boolean) -> Unit,
-) {
-    Scaffold { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text("Kestrel", style = MaterialTheme.typography.displaySmall)
-            Text(
-                "Étape 3 : onglet Reels, Explorer et reels suggérés bloqués ; un seul reel par ouverture.",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-
-            ServiceCard(state, onOpenAccessibility)
-            BlocksCard(state, onToastChange)
-            DebugCard(state, onCapture)
-        }
-    }
-}
-
-@Composable
-private fun ServiceCard(state: UiState, onOpenAccessibility: () -> Unit) {
-    val ok = state.serviceRunning
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (ok) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
-        ),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = when {
-                    ok -> "✓ Service d'accessibilité actif"
-                    state.serviceEnabled -> "Service activé mais pas encore connecté"
-                    else -> "✗ Service d'accessibilité inactif"
-                },
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text("Instagram : ${state.instagramVersion}", style = MaterialTheme.typography.bodyMedium)
-            if (!ok) {
-                Text(
-                    "Réglages → Accessibilité → Applications installées → Kestrel → activer.",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            Button(onClick = onOpenAccessibility) { Text("Ouvrir les réglages d'accessibilité") }
-        }
-    }
-}
-
-@Composable
-private fun BlocksCard(state: UiState, onToastChange: (Boolean) -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Blocages aujourd'hui : ${state.blocksToday}", style = MaterialTheme.typography.titleMedium)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Message « Reel bloqué »", modifier = Modifier.weight(1f))
-                Spacer(Modifier.width(8.dp))
-                Switch(checked = state.toastEnabled, onCheckedChange = onToastChange)
-            }
-        }
-    }
-}
-
-@Composable
-private fun DebugCard(state: UiState, onCapture: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Mode debug", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "Le bouton rouvre Instagram sur l'écran que tu viens de quitter et enregistre son " +
-                    "arbre d'accessibilité 3 secondes plus tard.",
-                style = MaterialTheme.typography.bodySmall,
-            )
-            OutlinedButton(onClick = onCapture, enabled = state.serviceRunning) {
-                Text("Capturer l'écran Instagram")
-            }
-            Text("Captures enregistrées : ${state.dumpCount}", style = MaterialTheme.typography.bodyMedium)
-            SelectionContainer {
-                Text(
-                    "adb pull ${state.dumpDir.replace("/storage/emulated/0", "/sdcard")}",
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                )
-            }
-        }
     }
 }

@@ -4,6 +4,16 @@
   "instagram_version": "459.1.0.56.68",
 
   "selectors": {
+    "settings_app_name": [
+      { "text": ["Kestrel"], "note": "A4 : titre des pages Réglages consacrées à Kestrel" }
+    ],
+    "settings_force_stop": [
+      { "label": ["Forcer l'arrêt", "Forcer l’arrêt", "Force stop"], "note": "A4 : page « Infos de l'appli »" }
+    ],
+    "settings_service_description": [
+      { "label": ["Kestrel observe"], "match": "prefix", "note": "A4 : page d'accessibilité du service (sa description)" },
+      { "label": ["Raccourci vers Kestrel", "Kestrel shortcut"], "note": "A4 : même page, ligne visible en haut (Samsung)" }
+    ],
     "tab_home": [
       { "id": "feed_tab" },
       { "desc": ["Home", "Accueil"], "class": "FrameLayout", "flags": ["clickable"] }

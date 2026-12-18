@@ -2,6 +2,12 @@
 <!-- Pas de permission INTERNET : aucune donnée ne sort du téléphone. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Reprendre après un redémarrage (alarmes, alerte A6), notifications (F10, A2, A6),
+         demande d'exclusion de l'optimisation de batterie. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
     <!-- Lire la version d'Instagram installée (Android 11+ restreint la visibilité des paquets). -->
     <queries>
         <package android:name="com.instagram.android" />
@@ -34,6 +40,19 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility_service_config" />
         </service>
+
+        <!-- Alarmes ponctuelles du contrôle (fin du délai A1, de la pause A2, plages F10). -->
+        <receiver
+            android:name=".control.ControlReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".control.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Mode debug : capture déclenchée par adb. Seul le shell adb détient la permission DUMP. -->
         <receiver

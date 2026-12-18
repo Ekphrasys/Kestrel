@@ -132,6 +132,15 @@ class BlockingEngineTest {
         assertEquals(Action.Back, e.on("carrousel_reel_ouvert", 10_900, window = "ModalActivity")?.action)
     }
 
+    @Test
+    fun `F6b coupée - un reel suggéré se lit, un seul`() {
+        val e = engine().apply { f6bEnabled = false }
+        e.onClicked(listOf(Fixtures.node("preview_container", visible = false)), 9_900)
+        assertNull(e.on("carrousel_reel_ouvert", 10_000, window = "ModalActivity"))
+        e.onScrolled(Fixtures.node("clips_viewer_view_pager"), index = 1, deltaY = 1_200, now = 12_000)
+        assertEquals(Rule.F3, e.on("carrousel_reel_ouvert", 12_050, window = "ModalActivity")?.rule)
+    }
+
     // --- F3 à F5 : un seul reel par entrée -----------------------------------------------------
 
     private val pager = Fixtures.node("clips_viewer_view_pager")

@@ -1,0 +1,46 @@
+# kestrel-dump 1
+# date: 2026-12-18 12:02:22
+# instagram: 459.1.0.56.68
+# langue: fr-FR
+# android: 17 (API 37)
+# appareil: samsung SM-S911B
+# étiquette: reglages_accessibilite
+cls=android.widget.FrameLayout bounds=0,0,1080,2340 flags=visible
+  cls=android.widget.LinearLayout bounds=0,0,1080,2340 flags=visible
+    cls=android.widget.FrameLayout bounds=0,0,1080,2340 flags=visible
+      cls=android.widget.LinearLayout id="com.android.settings:id/action_bar_root" bounds=0,0,1080,2340 flags=visible
+        cls=android.widget.FrameLayout id="android:id/content" bounds=0,0,1080,2340 flags=visible
+          cls=android.widget.FrameLayout id="com.android.settings:id/included_window_inset" bounds=0,0,1080,2340 flags=visible
+            cls=android.widget.LinearLayout id="com.android.settings:id/content_parent" bounds=0,0,1080,2340 flags=visible
+              cls=android.widget.ScrollView id="com.android.settings:id/coordinator" bounds=0,0,1080,2340 flags=scrollable,visible
+                cls=android.widget.LinearLayout id="com.android.settings:id/app_bar" bounds=0,0,1080,290 flags=visible
+                  cls=android.widget.FrameLayout id="com.android.settings:id/collapsing_app_bar" bounds=30,0,1050,290 flags=visible
+                    cls=android.widget.FrameLayout bounds=30,0,1050,290
+                      cls=android.widget.LinearLayout id="com.android.settings:id/collapsing_appbar_title_layout_parent" bounds=30,0,1050,290
+                        cls=android.widget.LinearLayout id="com.android.settings:id/collapsing_appbar_title_layout" bounds=30,0,1050,192
+                          cls=android.widget.TextView id="com.android.settings:id/collapsing_appbar_extended_title" text="Applications installées" bounds=30,0,1050,192
+                cls=android.widget.FrameLayout id="com.android.settings:id/sesl_floating_toolbar_layout" bounds=0,0,1080,290 flags=visible
+                  cls=android.widget.FrameLayout bounds=0,98,1080,290
+                    cls=android.view.View id="com.android.settings:id/floating_toolbar_item_background_start_second" bounds=0,98,0,98
+                    cls=android.view.View id="com.android.settings:id/floating_toolbar_item_background_end_first" bounds=0,98,0,98
+                    cls=android.view.View id="com.android.settings:id/floating_toolbar_item_background_start_first" bounds=36,128,180,272
+                  cls=android.view.ViewGroup id="com.android.settings:id/action_bar" bounds=0,98,1080,290 flags=visible
+                    cls=android.widget.ImageButton desc="Naviguer vers le haut" bounds=0,110,180,290 flags=clickable,visible
+                    cls=android.widget.TextView text="Applications installées" bounds=180,158,810,241 flags=visible
+                    cls=androidx.appcompat.widget.LinearLayoutCompat bounds=996,110,1080,290 flags=visible
+                cls=android.widget.LinearLayout id="com.android.settings:id/content_layout" bounds=0,290,1080,2340 flags=visible
+                  cls=android.widget.FrameLayout id="com.android.settings:id/content_frame" bounds=0,290,1080,2340 flags=visible
+                    cls=android.widget.FrameLayout id="com.android.settings:id/main_content" bounds=0,290,1080,2340 flags=visible
+                      cls=android.widget.LinearLayout id="com.android.settings:id/container_material" bounds=0,290,1080,2340 flags=visible
+                        cls=android.widget.FrameLayout id="android:id/list_container" bounds=0,290,1080,2340 flags=visible
+                          cls=androidx.recyclerview.widget.RecyclerView id="com.android.settings:id/recycler_view" bounds=0,290,1080,2340 flags=visible
+                            cls=android.widget.LinearLayout bounds=30,290,1050,446 flags=clickable,visible
+                              cls=android.widget.RelativeLayout bounds=84,297,1026,439 flags=visible
+                                cls=android.widget.RelativeLayout id="com.android.settings:id/title_frame" bounds=84,333,277,403 flags=visible
+                                  cls=android.widget.TextView id="android:id/title" text="Kestrel" bounds=84,333,277,403 flags=visible
+                            cls=android.widget.LinearLayout bounds=30,446,1050,602 flags=clickable,visible
+                              cls=android.widget.RelativeLayout bounds=84,453,1026,595 flags=visible
+                                cls=android.widget.RelativeLayout id="com.android.settings:id/title_frame" bounds=84,489,558,559 flags=visible
+                                  cls=android.widget.TextView id="android:id/title" text="Lien avec Windows" bounds=84,489,558,559 flags=visible
+                            cls=android.widget.TextView bounds=30,602,1050,806 flags=visible
+                cls=android.view.View id="com.android.settings:id/round_corner" bounds=30,0,1050,2340 flags=visible
